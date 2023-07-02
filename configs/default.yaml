@@ -1,0 +1,51 @@
+# default config for LoRA fine-tuning of SD 1.5
+
+model:
+  base_model: "runwayml/stable-diffusion-v1-5"
+  revision: null
+
+data:
+  train_dir: "data/train"
+  metadata_file: "metadata.jsonl"
+  resolution: 512
+  center_crop: true
+  random_flip: true
+
+lora:
+  rank: 4
+  alpha: 4
+  dropout: 0.0
+  target_modules:
+    - "to_q"
+    - "to_k"
+    - "to_v"
+    - "to_out.0"
+
+training:
+  output_dir: "lora_out"
+  num_train_epochs: 50
+  train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 1.0e-4
+  lr_scheduler: "cosine"
+  lr_warmup_steps: 50
+  max_grad_norm: 1.0
+  mixed_precision: "fp16"
+  seed: 42
+  use_8bit_adam: true
+  log_every: 10
+  save_every: 200
+
+sampling:
+  num_inference_steps: 30
+  guidance_scale: 7.5
+  height: 512
+  width: 512
+  num_images_per_prompt: 4
+  negative_prompt: "blurry, low quality, deformed"
+
+prompts:
+  - "a photo of a sks cat in a tiny astronaut suit"
+  - "a photo of a sks cat on the moon"
+  - "a watercolor painting of a sks cat"
+  - "a sks cat wearing a red bowtie, studio lighting"
