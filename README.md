@@ -21,6 +21,21 @@ can ship many of them per base model.
 Reference: Hu et al, "LoRA: Low-Rank Adaptation of Large Language Models", 2021.
 PEFT support for diffusers landed mid-2023 which is what this repo uses.
 
+## Dataset
+
+For the demo I'm using a small public cats subset (~25 images), each with a
+short caption like "a photo of a sks cat sitting on a windowsill". The
+captions live in `data/train/metadata.jsonl`, one JSON object per line:
+
+```
+{"file_name": "img_0001.jpg", "caption": "a photo of a sks cat sitting on a windowsill"}
+{"file_name": "img_0002.jpg", "caption": "a photo of a sks cat looking at the camera"}
+...
+```
+
+The tag `sks` is just a rare token used as the unique identifier (Dreambooth
+trick). It avoids drift in the model's existing concept of "cat".
+
 ## Planned layout
 
 ```
