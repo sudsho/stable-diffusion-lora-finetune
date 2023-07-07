@@ -1,19 +1,47 @@
 """Image-caption dataset for LoRA training.
 
 Reads a folder of images plus a metadata.jsonl describing
-file_name -> caption. Yields tensors ready for SD training.
+file_name -> caption. Returns image tensors normalized to [-1, 1] (the
+range SD's VAE expects) and tokenized prompts.
 """
 import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import torch
 from PIL import Image
 from torch.utils.data import Dataset
+from torchvision import transforms
+
+
+def build_image_transforms(resolution: int = 512, center_crop: bool = True,
+                           random_flip: bool = True):
+    ops = [
+        transforms.Resize(resolution, interpolation=transforms.InterpolationMode.BILINEAR),
+    ]
+    if center_crop:
+        ops.append(transforms.CenterCrop(resolution))
+    if random_flip:
+        ops.append(transforms.RandomHorizontalFlip())
+    ops += [
+        transforms.ToTensor(),
+        transforms.Normalize([0.5], [0.5]),  # -> [-1, 1]
+    ]
+    return transforms.Compose(ops)
 
 
 class ImageCaptionDataset(Dataset):
-    def __init__(self, root: str, metadata_file: str = "metadata.jsonl"):
+    def __init__(
+        self,
+        root: str,
+        tokenizer=None,
+        metadata_file: str = "metadata.jsonl",
+        resolution: int = 512,
+        center_crop: bool = True,
+        random_flip: bool = True,
+    ):
         self.root = Path(root)
+        self.tokenizer = tokenizer
         self.records: List[Dict] = []
         meta_path = self.root / metadata_file
         if not meta_path.exists():
@@ -24,16 +52,31 @@ class ImageCaptionDataset(Dataset):
                 if not line:
                     continue
                 self.records.append(json.loads(line))
+        self.transform = build_image_transforms(resolution, center_crop, random_flip)
 
     def __len__(self) -> int:
         return len(self.records)
 
+    def _tokenize(self, text: str) -> torch.Tensor:
+        if self.tokenizer is None:
+            return torch.zeros(1, dtype=torch.long)
+        out = self.tokenizer(
+            text,
+            padding="max_length",
+            truncation=True,
+            max_length=self.tokenizer.model_max_length,
+            return_tensors="pt",
+        )
+        return out.input_ids[0]
+
     def __getitem__(self, idx: int) -> Dict:
         rec = self.records[idx]
         img_path = self.root / rec["file_name"]
-        # placeholder: just return the path + caption for now,
-        # tensor conversion comes later when we wire up the tokenizer.
+        img = Image.open(img_path).convert("RGB")
+        pixel_values = self.transform(img)
+        input_ids = self._tokenize(rec["caption"])
         return {
-            "image_path": str(img_path),
+            "pixel_values": pixel_values,
+            "input_ids": input_ids,
             "caption": rec["caption"],
         }
