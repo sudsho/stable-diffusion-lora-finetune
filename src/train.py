@@ -62,7 +62,21 @@ def main():
     )
     log.info("LoRA wrapped UNet: %s", trainable_param_summary(unet))
 
-    # TODO: optimizer, scheduler, loop
+    # build optimizer (8bit Adam if requested)
+    trainable_params = [p for p in unet.parameters() if p.requires_grad]
+    if cfg["training"]["use_8bit_adam"]:
+        try:
+            import bitsandbytes as bnb
+            optimizer_cls = bnb.optim.AdamW8bit
+            log.info("using 8bit AdamW")
+        except ImportError:
+            log.warning("bitsandbytes not available, falling back to fp32 AdamW")
+            optimizer_cls = torch.optim.AdamW
+    else:
+        optimizer_cls = torch.optim.AdamW
+    optimizer = optimizer_cls(trainable_params, lr=cfg["training"]["learning_rate"])
+
+    # TODO: scheduler, dataloader, loop
     raise NotImplementedError("training loop coming next")
 
 
