@@ -80,3 +80,15 @@ class ImageCaptionDataset(Dataset):
             "input_ids": input_ids,
             "caption": rec["caption"],
         }
+
+
+def collate_fn(batch: List[Dict]) -> Dict:
+    pixel_values = torch.stack([b["pixel_values"] for b in batch])
+    pixel_values = pixel_values.to(memory_format=torch.contiguous_format).float()
+    input_ids = torch.stack([b["input_ids"] for b in batch])
+    captions = [b["caption"] for b in batch]
+    return {
+        "pixel_values": pixel_values,
+        "input_ids": input_ids,
+        "captions": captions,
+    }
