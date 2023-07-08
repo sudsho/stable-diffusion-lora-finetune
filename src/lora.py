@@ -42,3 +42,14 @@ def trainable_param_summary(model) -> str:
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     pct = 100.0 * trainable / max(total, 1)
     return f"trainable {trainable:,} / total {total:,} ({pct:.3f}%)"
+
+
+def save_lora(unet, output_dir: str) -> None:
+    """Save just the LoRA adapter weights (not the full UNet)."""
+    unet.save_pretrained(output_dir)
+
+
+def load_lora(unet, adapter_dir: str):
+    """Load a saved adapter into a fresh UNet (already loaded from base ckpt)."""
+    from peft import PeftModel
+    return PeftModel.from_pretrained(unet, adapter_dir)
