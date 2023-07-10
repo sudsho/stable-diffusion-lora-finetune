@@ -54,4 +54,14 @@ stable-diffusion-lora-finetune/
   data/
 ```
 
+## Quick start
+
+```
+pip install -r requirements.txt
+# put images in data/raw/, captions.txt next to them
+python scripts/prepare_data.py --src data/raw --dst data/train --size 512
+bash scripts/train.sh configs/default.yaml
+bash scripts/infer.sh lora_out/final samples_out/
+```
+
 More to come.
