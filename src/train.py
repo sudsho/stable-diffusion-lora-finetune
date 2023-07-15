@@ -20,6 +20,7 @@ from torch.utils.data import DataLoader
 from transformers import CLIPTextModel, CLIPTokenizer
 
 from src.data import ImageCaptionDataset, collate_fn
+from src.ema import EMA
 from src.lora import wrap_unet_with_lora, save_lora, trainable_param_summary
 from src.utils import ensure_dir, get_logger, load_config, set_seed
 
@@ -120,6 +121,12 @@ def main():
     save_every = cfg["training"]["save_every"]
     max_grad_norm = cfg["training"]["max_grad_norm"]
 
+    use_ema = cfg["training"].get("use_ema", False)
+    ema = None
+    if use_ema:
+        ema = EMA(trainable_params, decay=cfg["training"].get("ema_decay", 0.9999))
+        log.info("EMA enabled (decay=%.4f)", ema.decay)
+
     log.info("starting training: %d epochs, %d steps/epoch, %d total steps",
              n_epochs, steps_per_epoch, max_train_steps)
     global_step = 0
@@ -158,6 +165,8 @@ def main():
 
             if accelerator.sync_gradients:
                 global_step += 1
+                if ema is not None:
+                    ema.update(trainable_params)
                 if global_step % log_every == 0:
                     log.info("step %d / %d  loss %.4f  lr %.2e",
                              global_step, max_train_steps, loss.item(),

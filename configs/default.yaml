@@ -33,6 +33,8 @@ training:
   mixed_precision: "fp16"
   seed: 42
   use_8bit_adam: true
+  use_ema: false
+  ema_decay: 0.9999
   log_every: 10
   save_every: 200
 
