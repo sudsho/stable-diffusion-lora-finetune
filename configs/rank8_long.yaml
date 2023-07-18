@@ -1,0 +1,54 @@
+# Higher rank, longer training. Useful when the base model really resists
+# the new concept (e.g. very stylized art subjects).
+
+model:
+  base_model: "runwayml/stable-diffusion-v1-5"
+  revision: null
+
+data:
+  train_dir: "data/train"
+  metadata_file: "metadata.jsonl"
+  resolution: 512
+  center_crop: true
+  random_flip: true
+
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules:
+    - "to_q"
+    - "to_k"
+    - "to_v"
+    - "to_out.0"
+
+training:
+  output_dir: "lora_out_rank8"
+  num_train_epochs: 100
+  train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 3.0e-5
+  lr_scheduler: "cosine"
+  lr_warmup_steps: 200
+  max_grad_norm: 1.0
+  mixed_precision: "fp16"
+  seed: 42
+  use_8bit_adam: true
+  use_ema: true
+  ema_decay: 0.999
+  log_every: 25
+  save_every: 500
+
+sampling:
+  num_inference_steps: 30
+  guidance_scale: 7.5
+  height: 512
+  width: 512
+  num_images_per_prompt: 4
+  negative_prompt: "blurry, low quality, deformed"
+
+prompts:
+  - "a photo of a sks cat in a tiny astronaut suit"
+  - "a photo of a sks cat on the moon"
+  - "a watercolor painting of a sks cat"
+  - "a sks cat wearing a red bowtie, studio lighting"
