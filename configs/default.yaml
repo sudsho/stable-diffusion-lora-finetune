@@ -13,8 +13,8 @@ data:
 
 lora:
   rank: 4
-  alpha: 4
-  dropout: 0.0
+  alpha: 8
+  dropout: 0.05
   target_modules:
     - "to_q"
     - "to_k"
@@ -26,9 +26,9 @@ training:
   num_train_epochs: 50
   train_batch_size: 1
   gradient_accumulation_steps: 4
-  learning_rate: 1.0e-4
+  learning_rate: 5.0e-5
   lr_scheduler: "cosine"
-  lr_warmup_steps: 50
+  lr_warmup_steps: 100
   max_grad_norm: 1.0
   mixed_precision: "fp16"
   seed: 42
