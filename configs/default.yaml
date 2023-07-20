@@ -39,8 +39,8 @@ training:
   save_every: 200
 
 sampling:
-  num_inference_steps: 30
-  guidance_scale: 7.5
+  num_inference_steps: 25
+  guidance_scale: 6.5
   height: 512
   width: 512
   num_images_per_prompt: 4

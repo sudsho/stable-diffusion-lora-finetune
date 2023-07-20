@@ -16,13 +16,25 @@ from src.utils import ensure_dir, get_device, get_logger, load_config
 
 
 def build_pipeline(base_model: str, adapter_dir: Optional[str], device: str,
-                   dtype=torch.float16):
+                   dtype=torch.float16, scheduler: str = "dpmpp"):
     pipe = StableDiffusionPipeline.from_pretrained(base_model, torch_dtype=dtype)
     if adapter_dir is not None:
         # peft 0.4 way: wrap unet then reattach
         pipe.unet = load_lora(pipe.unet, adapter_dir)
+    if scheduler == "dpmpp":
+        # DPM-Solver++ is much faster at low step counts than the default
+        from diffusers import DPMSolverMultistepScheduler
+        pipe.scheduler = DPMSolverMultistepScheduler.from_config(
+            pipe.scheduler.config, use_karras_sigmas=True
+        )
     pipe = pipe.to(device)
     pipe.set_progress_bar_config(disable=True)
+    if device == "cuda":
+        try:
+            pipe.enable_xformers_memory_efficient_attention()
+        except Exception:
+            # xformers not installed, fall back silently
+            pass
     return pipe
 
 
