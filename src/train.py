@@ -34,7 +34,9 @@ def parse_args():
 def main():
     args = parse_args()
     cfg = load_config(args.config)
-    log = get_logger("train")
+    out_dir = Path(cfg["training"]["output_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log = get_logger("train", log_file=str(out_dir / "train.log"))
     set_seed(cfg["training"]["seed"])
 
     accelerator = Accelerator(

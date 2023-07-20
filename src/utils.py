@@ -24,14 +24,22 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def get_logger(name: str = "lora") -> logging.Logger:
+def get_logger(name: str = "lora", log_file: str = None) -> logging.Logger:
     logger = logging.getLogger(name)
-    if not logger.handlers:
+    fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+    if not any(isinstance(h, logging.StreamHandler) for h in logger.handlers):
         h = logging.StreamHandler()
-        fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
         h.setFormatter(fmt)
         logger.addHandler(h)
-        logger.setLevel(logging.INFO)
+    if log_file is not None:
+        # only add file handler once per path
+        existing = [getattr(h, "baseFilename", None) for h in logger.handlers]
+        full = str(Path(log_file).resolve())
+        if full not in existing:
+            fh = logging.FileHandler(log_file)
+            fh.setFormatter(fmt)
+            logger.addHandler(fh)
+    logger.setLevel(logging.INFO)
     return logger
 
 
