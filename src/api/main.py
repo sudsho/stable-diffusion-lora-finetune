@@ -26,9 +26,20 @@ class GenerateRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=400)
     negative_prompt: Optional[str] = ""
     num_images: int = Field(1, ge=1, le=4)
-    num_inference_steps: int = Field(30, ge=5, le=100)
-    guidance_scale: float = Field(7.5, ge=1.0, le=20.0)
+    num_inference_steps: int = Field(25, ge=5, le=100)
+    guidance_scale: float = Field(6.5, ge=1.0, le=20.0)
     seed: Optional[int] = None
+
+    class Config:
+        schema_extra = {
+            "example": {
+                "prompt": "a photo of a sks cat in a tiny astronaut suit",
+                "num_images": 2,
+                "num_inference_steps": 25,
+                "guidance_scale": 6.5,
+                "seed": 42,
+            }
+        }
 
 
 class GenerateResponse(BaseModel):
@@ -51,6 +62,14 @@ def _load():
 @app.get("/health")
 def health():
     return {"status": "ok", "device": get_device(), "model_loaded": _PIPE is not None}
+
+
+@app.get("/")
+def root():
+    return {
+        "name": "sd-lora-finetune",
+        "endpoints": ["/health", "/generate"],
+    }
 
 
 @app.post("/generate", response_model=GenerateResponse)
