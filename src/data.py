@@ -72,7 +72,10 @@ class ImageCaptionDataset(Dataset):
     def __getitem__(self, idx: int) -> Dict:
         rec = self.records[idx]
         img_path = self.root / rec["file_name"]
-        img = Image.open(img_path).convert("RGB")
+        if not img_path.exists():
+            raise FileNotFoundError(f"image listed in metadata not found: {img_path}")
+        with Image.open(img_path) as raw:
+            img = raw.convert("RGB")
         pixel_values = self.transform(img)
         input_ids = self._tokenize(rec["caption"])
         return {
