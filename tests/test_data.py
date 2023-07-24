@@ -54,6 +54,7 @@ def test_dataset_len_and_item(tiny_dataset_dir):
         root=str(tiny_dataset_dir),
         tokenizer=FakeTokenizer(),
         resolution=32,
+        random_flip=False,  # determinism for the test
     )
     assert len(ds) == 3
     item = ds[0]
@@ -67,6 +68,7 @@ def test_collate_fn_stacks(tiny_dataset_dir):
         root=str(tiny_dataset_dir),
         tokenizer=FakeTokenizer(),
         resolution=32,
+        random_flip=False,
     )
     batch = collate_fn([ds[0], ds[1], ds[2]])
     assert batch["pixel_values"].shape == (3, 3, 32, 32)
