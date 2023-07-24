@@ -38,10 +38,16 @@ def wrap_unet_with_lora(
 
 
 def trainable_param_summary(model) -> str:
-    total = sum(p.numel() for p in model.parameters())
-    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total, trainable = count_params(model)
     pct = 100.0 * trainable / max(total, 1)
     return f"trainable {trainable:,} / total {total:,} ({pct:.3f}%)"
+
+
+def count_params(model):
+    """Return (total_params, trainable_params)."""
+    total = sum(p.numel() for p in model.parameters())
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return total, trainable
 
 
 def save_lora(unet, output_dir: str) -> None:
