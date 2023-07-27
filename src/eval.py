@@ -19,7 +19,9 @@ CLIP_MODEL_ID = "openai/clip-vit-base-patch32"
 
 
 class CLIPScorer:
-    def __init__(self, model_id: str = CLIP_MODEL_ID, device: str = "cuda"):
+    def __init__(self, model_id: str = CLIP_MODEL_ID, device: str = None):
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = device
         self.model = CLIPModel.from_pretrained(model_id).to(device).eval()
         self.processor = CLIPProcessor.from_pretrained(model_id)
@@ -43,4 +45,9 @@ class CLIPScorer:
 
     @torch.no_grad()
     def score_pairs(self, pairs: List[Tuple[Path, str]]) -> List[float]:
-        return [self.score(Image.open(p).convert("RGB"), prompt) for p, prompt in pairs]
+        out = []
+        for p, prompt in pairs:
+            with Image.open(p) as raw:
+                img = raw.convert("RGB")
+            out.append(self.score(img, prompt))
+        return out
