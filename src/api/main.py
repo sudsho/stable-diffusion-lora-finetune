@@ -15,9 +15,13 @@ from src.sample import build_pipeline, generate
 from src.utils import get_device, get_logger, load_config
 
 
-app = FastAPI(title="sd-lora-finetune", version="0.1.0")
+APP_TITLE = "sd-lora-finetune"
+APP_VERSION = "0.1.0"
+
+app = FastAPI(title=APP_TITLE, version=APP_VERSION)
 log = get_logger("api")
 
+# module-level pipeline + config; set in startup hook
 _PIPE = None
 _CFG = None
 
@@ -67,7 +71,8 @@ def health():
 @app.get("/")
 def root():
     return {
-        "name": "sd-lora-finetune",
+        "name": APP_TITLE,
+        "version": APP_VERSION,
         "endpoints": ["/health", "/generate"],
     }
 
