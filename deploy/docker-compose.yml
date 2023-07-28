@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: sd-lora-finetune:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - SD_LORA_CONFIG=configs/default.yaml
+      - SD_LORA_ADAPTER=/app/lora_out/final
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+      - ../lora_out:/app/lora_out:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  ui:
+    image: sd-lora-finetune:latest
+    command: ["streamlit", "run", "streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    ports:
+      - "8501:8501"
+    environment:
+      - SD_LORA_API_URL=http://api:8000
+    depends_on:
+      - api
+
+volumes:
+  hf_cache:
