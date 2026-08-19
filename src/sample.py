@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import List, Optional
 
 import torch
-from diffusers import StableDiffusionPipeline
 
 from src.lora import load_lora
 from src.utils import ensure_dir, get_device, get_logger, load_config
@@ -17,6 +16,10 @@ from src.utils import ensure_dir, get_device, get_logger, load_config
 
 def build_pipeline(base_model: str, adapter_dir: Optional[str], device: str,
                    dtype=torch.float16, scheduler: str = "dpmpp"):
+    # Imported lazily so the module (and the API that imports it) can load
+    # without diffusers installed - only the real SD path needs it.
+    from diffusers import StableDiffusionPipeline
+
     pipe = StableDiffusionPipeline.from_pretrained(base_model, torch_dtype=dtype)
     if adapter_dir is not None:
         # peft 0.4 way: wrap unet then reattach

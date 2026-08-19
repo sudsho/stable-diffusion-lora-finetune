@@ -94,7 +94,53 @@ stable-diffusion-lora-finetune/
   data/
 ```
 
-## Quick start
+## Quick start (runs offline, no GPU, no download)
+
+The real headline (LoRA on Stable Diffusion 1.5) needs the multi-GB SD
+checkpoint, `diffusers`, and a GPU. To prove the *mechanism* without any of
+that, there is a from-scratch tiny latent-diffusion smoke: a small UNet on the
+real DDPM noise schedule over tiny synthetic latents, wrapped with a
+from-scratch LoRA adapter (low-rank A/B factors on the conv/linear layers). It
+runs on CPU in a couple of seconds with only `torch` installed and downloads
+nothing.
+
+```
+python scripts/smoke.py      # or: make smoke
+```
+
+Real output:
+
+```
+[params] base UNet params (pre-wrap): 25,188
+[params] frozen base: 25,188  trainable LoRA: 5,984 (19.20% of 31,172)
+[train] step   1/60  loss 1.0225
+[train] step  15/60  loss 0.7564
+[train] step  30/60  loss 0.5731
+[train] step  45/60  loss 0.5518
+[train] step  60/60  loss 0.4779
+[train] mean loss first-5 0.9854 -> last-5 0.3839
+[freeze] base params changed: 0 (want 0)  |  LoRA tensors changed: 16/16
+[sample] 5 DDIM steps -> latent (2, 4, 8, 8)
+
+SMOKE OK: base frozen, LoRA trained, loss down, latent sampled.
+```
+
+What it checks: the base UNet is frozen and only the LoRA factors train, the
+denoising MSE loss goes down, no base parameter moves during training, and a
+few DDIM steps produce a latent of the right shape. The math (linear-beta
+schedule, `sqrt(a_bar) x0 + sqrt(1-a_bar) noise`, epsilon prediction, LoRA
+`out = base(x) + scale * B(A(x))` with B zero-init) is the same as the real SD
+path in `src/train.py` and `src/sample.py`, just miniature. See
+`src/tiny_ldm.py`.
+
+Tests (also offline, no checkpoint):
+
+```
+python -m pytest -q
+# 33 passed
+```
+
+## Full pipeline (real Stable Diffusion, needs a GPU + the checkpoint)
 
 ```
 pip install -r requirements.txt
